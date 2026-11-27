@@ -25,3 +25,7 @@ output "instance_id" {
 output "instance_private_ip" {
   value = module.ec2.private_ip
 }
+
+output "alb_dns_name" {
+  value = module.alb.alb_dns_name
+}

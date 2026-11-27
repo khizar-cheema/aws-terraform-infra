@@ -26,3 +26,12 @@ module "ec2" {
   subnet_id = module.vpc.private_subnet_ids[0]
   sg_id     = module.security_groups.app_sg_id
 }
+
+module "alb" {
+  source     = "../../modules/alb"
+  name       = "dev"
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.public_subnet_ids
+  sg_id      = module.security_groups.alb_sg_id
+  target_id  = module.ec2.instance_id
+}
