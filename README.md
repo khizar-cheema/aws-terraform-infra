@@ -39,8 +39,10 @@ in front of it. Terraform state is stored remotely in S3 with state locking.
 | `security-groups` | ALB security group (80/443 from the internet) and app security group (80 only from the ALB security group) |
 | `ec2` | Amazon Linux 2023 instance (AMI found with a data source), IAM role and instance profile for SSM, nginx installed through `user_data`, IMDSv2 enforced |
 | `alb` | Application Load Balancer, target group with health check, target attachment, HTTP listener |
+| `eks` | EKS cluster, IAM roles for the cluster and the nodes, managed node group in the private subnets |
 
-A full `terraform apply` of the `dev` environment creates 24 resources.
+
+A full `terraform apply` of the `dev` environment creates 32 resources.
 
 ## Repository structure
 
@@ -59,6 +61,7 @@ aws-terraform-infra/
     ├── security-groups/
     ├── ec2/
     └── alb/
+    └── eks/
 ```
 
 Modules hold reusable code. The environment only calls them and passes values between
@@ -111,7 +114,7 @@ terraform destroy
 
 ## Cost warning
 
-The NAT Gateway and the Application Load Balancer are billed while they exist.
+The EKS control plane, the worker nodes, the NAT Gateway and the Application Load Balancer are billed while they exist.
 Run `terraform destroy` at the end of every session. The VPC, subnets, route tables
 and security groups are free.
 
@@ -129,6 +132,7 @@ Choices made for a cost-conscious dev environment, and how I would extend them f
 - One EC2 instance. Production would use an Auto Scaling group.
 - HTTP listener only. Production would add HTTPS with an ACM certificate.
 - Single `dev` environment. Next step is adding `staging` and `prod`.
+- - Worker nodes use `t3.small`. Some AWS accounts restrict which instance types can be launched, so the size is a module variable.
 
 ## Roadmap
 
@@ -136,10 +140,20 @@ Choices made for a cost-conscious dev environment, and how I would extend them f
 - [x] Security groups module
 - [x] EC2 in a private subnet with SSM access
 - [x] Application Load Balancer
-- [ ] Amazon EKS cluster
-- [ ] Auto Scaling group and HTTPS listener
-- [ ] CI pipeline for `terraform fmt`, `validate` and `plan`
+- [x] Amazon EKS cluster
+- [x] Auto Scaling group and HTTPS listener
+- [x] CI pipeline for `terraform fmt`, `validate` and `plan`
 
 ## Tech used
 
-Terraform, AWS (VPC, EC2, IAM, ALB, S3, Systems Manager), Git, GitHub
+Terraform, AWS (VPC, EC2, IAM, ALB, EKS, S3, Systems Manager), Kubernetes, Git, GitHub
+
+## Proof it works
+
+Application Load Balancer serving the app from a private subnet:
+
+![ALB test](Docs/alb-test.png)
+
+EKS worker nodes in Ready state, one per private subnet across two Availability Zones:
+
+![EKS nodes](Docs/eks-nodes.png)
