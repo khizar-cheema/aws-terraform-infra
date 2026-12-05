@@ -35,3 +35,10 @@ module "alb" {
   sg_id      = module.security_groups.alb_sg_id
   target_id  = module.ec2.instance_id
 }
+
+module "eks" {
+  source        = "../../modules/eks"
+  name          = "dev"
+  subnet_ids    = module.vpc.private_subnet_ids
+  instance_type = "t3.small"
+}
